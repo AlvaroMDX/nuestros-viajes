@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nuestros viajes</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#120d09">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='10' width='14' height='46' rx='2' fill='%236e1f25' stroke='%23140c07' stroke-width='3'/%3E%3Crect x='24' y='4' width='12' height='52' rx='2' fill='%2323412f' stroke='%23140c07' stroke-width='3'/%3E%3Crect x='38' y='14' width='16' height='42' rx='2' fill='%23a77b26' stroke='%23140c07' stroke-width='3' transform='rotate(8 46 56)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..800,50..100;1,9..144,400..700,50..100&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- La sala: pared, estanterías al fondo, lámpara y suelo -->
+<div class="room" aria-hidden="true">
+  <div class="wall"></div>
+  <div class="far-shelves far-left"></div>
+  <div class="far-shelves far-right"></div>
+  <div class="arch"></div>
+  <div class="lamp"><span class="cord"></span><span class="shade"></span><span class="bulb"></span></div>
+  <div class="beam"></div>
+  <div class="dust" id="dust"></div>
+  <div class="floor"></div>
+  <div class="rug"></div>
+  <div class="vignette"></div>
+</div>
+
+<main class="stage" id="stage">
+  <h1 class="sr-only">Nuestros viajes</h1>
+  <div class="scene" id="scene">
+    <div class="bookcase">
+
+      <div class="cornice">
+        <div class="cornice-top"></div>
+        <div class="plaque">
+          <span class="plaque-title">Nuestros viajes</span>
+          <span class="plaque-sub">Álvaro &amp; Ainhoa</span>
+        </div>
+      </div>
+
+      <div class="case">
+        <div class="post post-l"></div>
+        <div class="post post-r"></div>
+
+        <div class="shelf" data-balda="1">
+          <div class="books" id="balda1" role="list" aria-label="Balda de arriba"></div>
+          <div class="decor decor-1">
+            <!-- reloj de arena -->
+            <svg class="hourglass" viewBox="0 0 60 96" aria-hidden="true">
+              <rect x="4" y="2" width="52" height="9" rx="3" class="d-wood"/>
+              <rect x="4" y="85" width="52" height="9" rx="3" class="d-wood"/>
+              <rect x="8" y="11" width="5" height="74" class="d-wood"/>
+              <rect x="47" y="11" width="5" height="74" class="d-wood"/>
+              <path d="M16 12 h28 c0 18 -11 26 -11 36 c0 10 11 18 11 36 h-28 c0 -18 11 -26 11 -36 c0 -10 -11 -18 -11 -36z" class="d-glass"/>
+              <path class="sand-top" d="M20 22 h20 c-2 9 -8 14 -10 20 c-2 -6 -8 -11 -10 -20z"/>
+              <path class="sand-bot" d="M18 82 h24 c-2 -9 -7 -14 -12 -16 c-5 2 -10 7 -12 16z"/>
+              <line x1="30" y1="44" x2="30" y2="80" class="sand-fall"/>
+            </svg>
+          </div>
+        </div>
+        <div class="board"></div>
+
+        <div class="shelf" data-balda="2">
+          <div class="books" id="balda2" role="list" aria-label="Balda de abajo"></div>
+          <div class="decor decor-2">
+            <!-- mapa enrollado -->
+            <svg class="scroll" viewBox="0 0 110 40" aria-hidden="true">
+              <rect x="10" y="10" width="92" height="24" rx="12" class="d-paper"/>
+              <path d="M22 14 q30 6 72 0 M22 22 q30 6 72 0" class="d-ink-line"/>
+              <ellipse cx="14" cy="22" rx="9" ry="12" class="d-paper-end"/>
+              <ellipse cx="14" cy="22" rx="3.5" ry="5" class="d-ink"/>
+              <path d="M58 9 v26" class="d-ribbon"/>
+            </svg>
+            <!-- vela -->
+            <svg class="candle" viewBox="0 0 60 120" aria-hidden="true">
+              <g class="flame">
+                <path d="M30 6 c8 12 9 20 0 28 c-9 -8 -8 -16 0 -28z" class="f-out"/>
+                <path d="M30 16 c4 7 4 12 0 17 c-4 -5 -4 -10 0 -17z" class="f-in"/>
+              </g>
+              <line x1="30" y1="33" x2="30" y2="40" class="d-ink-line"/>
+              <path d="M19 40 h22 v58 h-22z" class="d-wax"/>
+              <path d="M19 44 c4 6 8 2 10 8 c2 -6 6 -2 12 -6" class="d-wax-drip"/>
+              <path d="M6 98 h48 l-6 10 h-36z" class="d-brass"/>
+              <path d="M54 102 c8 0 8 10 0 10" class="d-brass-line"/>
+              <rect x="14" y="108" width="32" height="6" rx="2" class="d-brass"/>
+            </svg>
+          </div>
+        </div>
+        <div class="board"></div>
+
+        <div class="ledge"></div>
+
+        <div class="lower">
+          <!-- Vitrina con recuerdos -->
+          <div class="cabinet">
+            <div class="vitrine">
+              <div class="velvet"></div>
+              <div class="glass-shelf"></div>
+              <svg class="souvenirs" viewBox="0 0 380 330" aria-hidden="true">
+                <!-- bola de nieve -->
+                <g transform="translate(36 34)">
+                  <defs><clipPath id="snowClip"><circle cx="40" cy="44" r="36"/></clipPath></defs>
+                  <circle cx="40" cy="44" r="36" class="sg-glass"/>
+                  <g clip-path="url(#snowClip)">
+                    <path d="M4 66 q36 -14 72 0 v20 h-72z" class="sg-snow"/>
+                    <path d="M40 22 l14 26 h-8 l10 16 h-32 l10 -16 h-8z" class="sg-tree"/>
+                    <circle cx="40" cy="22" r="3" class="sg-star"/>
+                    <g class="flakes">
+                      <circle cx="18" cy="10" r="1.6"/><circle cx="30" cy="4" r="1.3"/><circle cx="52" cy="12" r="1.7"/>
+                      <circle cx="64" cy="2" r="1.2"/><circle cx="24" cy="30" r="1.4"/><circle cx="58" cy="32" r="1.5"/>
+                      <circle cx="12" cy="40" r="1.2"/><circle cx="68" cy="44" r="1.3"/><circle cx="44" cy="0" r="1.4"/>
+                    </g>
+                  </g>
+                  <ellipse cx="28" cy="28" rx="9" ry="14" class="sg-shine" transform="rotate(30 28 28)"/>
+                  <path d="M8 76 h64 l-6 18 h-52z" class="sg-base"/>
+                  <rect x="18" y="82" width="44" height="6" rx="2" class="sg-label"/>
+                </g>
+                <!-- cámara antigua -->
+                <g transform="translate(150 66)">
+                  <rect x="0" y="14" width="92" height="56" rx="6" class="cm-body"/>
+                  <rect x="0" y="30" width="92" height="22" class="cm-leather"/>
+                  <rect x="12" y="4" width="22" height="12" rx="2" class="cm-top"/>
+                  <rect x="64" y="6" width="16" height="10" rx="2" class="cm-top"/>
+                  <circle cx="46" cy="42" r="21" class="cm-lens-ring"/>
+                  <circle cx="46" cy="42" r="13" class="cm-lens"/>
+                  <circle cx="41" cy="37" r="4" class="cm-glint"/>
+                </g>
+                <!-- entrada de teatro -->
+                <g transform="translate(274 78) rotate(-9)">
+                  <path d="M0 0 h76 v14 a6 6 0 0 0 0 12 v14 h-76 v-14 a6 6 0 0 0 0 -12z" class="tk"/>
+                  <line x1="56" y1="3" x2="56" y2="37" class="tk-perf"/>
+                  <text x="6" y="17" class="tk-t">TEATRO</text>
+                  <text x="6" y="31" class="tk-s">26 · XII · 2026</text>
+                </g>
+                <!-- postales atadas -->
+                <g transform="translate(40 226)">
+                  <rect x="6" y="0" width="96" height="62" rx="3" class="pc pc-1" transform="rotate(-6 54 31)"/>
+                  <rect x="2" y="6" width="96" height="62" rx="3" class="pc pc-2" transform="rotate(4 50 37)"/>
+                  <rect x="70" y="12" width="20" height="24" class="pc-stamp" transform="rotate(4 50 37)"/>
+                  <path d="M10 34 h40 M10 44 h32 M10 54 h36" class="pc-lines" transform="rotate(4 50 37)"/>
+                  <path d="M0 40 h104 M54 -2 v76" class="pc-string"/>
+                </g>
+                <!-- llave antigua -->
+                <g transform="translate(176 262) rotate(-14)">
+                  <circle cx="16" cy="16" r="14" class="ky"/>
+                  <circle cx="16" cy="16" r="6" class="ky-hole"/>
+                  <rect x="28" y="12" width="70" height="8" rx="3" class="ky"/>
+                  <path d="M80 20 v12 h7 v-6 h5 v8 h6 v-14" class="ky"/>
+                </g>
+                <!-- taza de té -->
+                <g transform="translate(286 232)">
+                  <path d="M6 10 h56 c0 30 -10 44 -28 44 c-18 0 -28 -14 -28 -44z" class="cup"/>
+                  <path d="M62 18 c16 0 16 22 -4 22" class="cup-handle"/>
+                  <ellipse cx="34" cy="10" rx="28" ry="6" class="cup-tea"/>
+                  <path d="M-6 56 h80 c-4 8 -12 10 -40 10 c-28 0 -36 -2 -40 -10z" class="cup"/>
+                  <path d="M18 30 q8 6 0 14" class="cup-deco"/>
+                  <path d="M24 -2 q6 -8 0 -16 M38 -4 q6 -8 0 -16" class="steam"/>
+                </g>
+              </svg>
+            </div>
+            <div class="doors">
+              <div class="door door-l"><span class="pane"></span><span class="pane"></span><span class="pane"></span><span class="pane"></span><span class="pane"></span><span class="pane"></span><span class="knob"></span></div>
+              <div class="door door-r"><span class="pane"></span><span class="pane"></span><span class="pane"></span><span class="pane"></span><span class="pane"></span><span class="pane"></span><span class="knob"></span><span class="keyhole"></span></div>
+            </div>
+          </div>
+
+          <!-- Hornacina con la bola del mundo -->
+          <div class="niche">
+            <button class="globe" id="globe" type="button" aria-label="Bola del mundo: tócala para que gire más rápido">
+              <svg viewBox="0 0 240 300" aria-hidden="true">
+                <defs>
+                  <clipPath id="sphereClip"><circle cx="120" cy="120" r="84"/></clipPath>
+                  <radialGradient id="ocean" cx="40%" cy="35%" r="75%">
+                    <stop offset="0" stop-color="#3f6f6b"/>
+                    <stop offset=".65" stop-color="#22423f"/>
+                    <stop offset="1" stop-color="#132624"/>
+                  </radialGradient>
+                  <radialGradient id="shade" cx="38%" cy="32%" r="72%">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+                    <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+                    <stop offset=".8" stop-color="#000" stop-opacity=".25"/>
+                    <stop offset="1" stop-color="#000" stop-opacity=".6"/>
+                  </radialGradient>
+                  <g id="landStrip">
+                    <path d="M60 64 C80 42 140 46 150 70 C156 90 122 102 112 122 C102 136 86 128 80 112 C70 96 50 86 60 64Z"/>
+                    <path d="M112 138 C128 132 142 148 136 168 C130 188 118 202 110 206 C104 190 100 172 98 156 C96 146 100 140 112 138Z"/>
+                    <path d="M172 44 C188 38 200 46 194 56 C186 62 172 58 172 44Z"/>
+                    <path d="M256 64 C272 52 300 54 314 64 C320 74 300 82 290 80 C280 84 266 86 258 80 C250 74 250 68 256 64Z"/>
+                    <path d="M262 94 C286 88 310 94 318 112 C322 132 306 150 296 170 C288 184 280 182 276 170 C270 152 258 132 255 114 C252 102 255 97 262 94Z"/>
+                    <path d="M322 52 C362 36 432 42 462 62 C472 74 452 92 432 96 C412 102 402 116 386 114 C370 110 360 96 346 94 C330 90 316 72 322 52Z"/>
+                    <path d="M452 152 C472 142 496 146 498 162 C500 174 480 180 466 176 C450 174 442 162 452 152Z"/>
+                    <path d="M520 190 C540 184 556 190 552 198 C540 204 526 202 520 190Z"/>
+                  </g>
+                </defs>
+                <!-- soporte -->
+                <path d="M120 214 v38" class="g-stem"/>
+                <path d="M78 286 c4 -22 22 -34 42 -34 c20 0 38 12 42 34z" class="g-base"/>
+                <rect x="64" y="284" width="112" height="12" rx="5" class="g-foot"/>
+                <!-- esfera inclinada -->
+                <g transform="rotate(-20 120 120)">
+                  <circle cx="120" cy="120" r="84" fill="url(#ocean)"/>
+                  <g clip-path="url(#sphereClip)">
+                    <g class="spin">
+                      <g class="land" transform="translate(-160 0)"><use href="#landStrip"/><use href="#landStrip" x="560"/></g>
+                      <g transform="translate(-160 0)">
+                        <circle cx="262" cy="74" r="4.5" class="pin"/><circle cx="822" cy="74" r="4.5" class="pin"/>
+                        <circle cx="262" cy="74" r="4.5" class="pin-pulse"/><circle cx="822" cy="74" r="4.5" class="pin-pulse"/>
+                      </g>
+                    </g>
+                    <path d="M36 120 h168 M48 78 h144 M48 162 h144" class="g-lines"/>
+                  </g>
+                  <circle cx="120" cy="120" r="84" fill="url(#shade)"/>
+                  <circle cx="120" cy="120" r="84" class="g-outline"/>
+                  <!-- meridiano de latón -->
+                  <path d="M120 22 a98 98 0 0 1 0 196" class="g-ring"/>
+                  <circle cx="120" cy="24" r="5" class="g-cap"/>
+                  <circle cx="120" cy="216" r="5" class="g-cap"/>
+                </g>
+              </svg>
+            </button>
+            <span class="niche-plate">Madrid · 40° N</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="plinth"><span class="foot foot-l"></span><span class="foot foot-r"></span></div>
+    </div>
+  </div>
+</main>
+
+<p class="hint" id="hint">Elige un libro para abrir el viaje</p>
+
+<!-- El libro que vuela de la estantería y se abre -->
+<div class="flight" id="flight" hidden aria-hidden="true"></div>
+
+<!-- El libro abierto: itinerario a la izquierda, carta a la derecha -->
+<div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rdTitle">
+  <div class="reader-bg"></div>
+  <button class="close-book" id="closeBook" type="button"><span aria-hidden="true">←</span> Volver a la estantería</button>
+  <div class="spread" id="spread" data-page="left">
+    <section class="page page-left" aria-label="Itinerario">
+      <header class="page-head">
+        <span class="eyebrow">Itinerario</span>
+        <h2 id="rdTitle"></h2>
+        <a id="rdExternal" class="page-link" target="_blank" rel="noopener">Abrir aparte ↗</a>
+      </header>
+      <div class="frame-wrap"><iframe id="rdFrame" title="Itinerario del viaje"></iframe></div>
+    </section>
+    <div class="gutter" aria-hidden="true"></div>
+    <section class="page page-right" aria-label="La carta">
+      <header class="page-head">
+        <span class="eyebrow">La carta</span>
+        <span id="rdDate" class="page-date"></span>
+      </header>
+      <div class="letter-area" id="letterArea"></div>
+    </section>
+  </div>
+  <nav class="page-tabs" aria-label="Página del libro">
+    <button type="button" data-page="left" aria-pressed="true">Itinerario</button>
+    <button type="button" data-page="right" aria-pressed="false">La carta</button>
+  </nav>
+</div>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">
+  <figure>
+    <button class="lb-close" id="lbClose" type="button" aria-label="Cerrar">✕</button>
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+</div>
+
+<script src="viajes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
