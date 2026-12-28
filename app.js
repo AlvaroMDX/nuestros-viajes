@@ -164,6 +164,7 @@
   let current = null;      // viaje abierto
   let pushed = false;      // si abrir añadió una entrada al historial
   let busy = false;
+  let closeQueued = false; // atrás o Escape pulsados mientras el libro aún se abría
   let geom = null;         // medidas del vuelo, para poder deshacerlo al cerrar
 
   function bookSize() {
@@ -272,7 +273,7 @@
     if (reduceMotion.matches) {
       reader.hidden = false;
       $('#closeBook').focus();
-      busy = false;
+      doneOpening();
       return;
     }
 
@@ -309,11 +310,17 @@
     await spread.animate([{ transform: from }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3, .8, .25, 1)' }).finished;
     spread.style.setProperty('--content', '1');
     $('#closeBook').focus();
+    doneOpening();
+  }
+
+  function doneOpening() {
     busy = false;
+    if (closeQueued) { closeQueued = false; closeTrip(); }
   }
 
   async function closeTrip() {
-    if (!current || busy) return;
+    if (!current) return;
+    if (busy) { closeQueued = true; return; }
     busy = true;
     const v = current;
     const bookEl = scene.querySelector(`.book[data-id="${CSS.escape(v.id)}"]`);
@@ -359,12 +366,24 @@
     current = null;
     geom = null;
     busy = false;
+    closeQueued = false;
     document.title = 'Nuestros viajes';
     bookEl.querySelector('.spine-btn').focus({ preventScroll: true });
   }
 
   $('#closeBook').addEventListener('click', () => {
-    if (pushed) { history.back(); return; }
+    // Volver atrás deja el historial limpio, pero Safari a veces lo ignora:
+    // si no llega el popstate en un momento, se cierra igualmente.
+    if (pushed) {
+      pushed = false;
+      history.back();
+      setTimeout(() => {
+        if (!current) return;
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+        closeTrip();
+      }, 400);
+      return;
+    }
     history.replaceState(null, '', location.pathname + location.search);
     closeTrip();
   });
@@ -416,6 +435,8 @@
     throw new Error('La foto no cabe ni reducida');
   }
   const dataUrlToBlob = async (d) => (await fetch(d)).blob();
+  // Firestore reintenta en silencio sin red: con un límite, la carta avisa en vez de quedarse esperando.
+  const within = (ms, promise) => Promise.race([promise, wait(ms).then(() => { throw new Error('Sin respuesta a tiempo'); })]);
 
   function localStore() {
     let opening;
@@ -490,13 +511,13 @@
     const ref = async (name, id) => { const { f, db } = await fs(); return f.doc(db, 'estanteria', llave, name, id); };
     return {
       nube: true,
-      necesitaLlave: () => !llave,
+      necesitaLlave: () => !(llave ||= readLlave()),
       async probarLlave(intento) {
         const { f, db } = await fs();
         try {
           // Firestore reintenta en silencio si no hay red: mejor avisar que esperar sin más.
           await Promise.race([
-            f.getDoc(f.doc(db, 'estanteria', intento, 'notas', '_llave')),
+            f.getDocFromServer(f.doc(db, 'estanteria', intento, 'notas', '_llave')),
             wait(12000).then(() => { throw new Error('Sin respuesta de Firestore'); }),
           ]);
         } catch (err) {
@@ -509,32 +530,34 @@
       },
       async fotos(viaje) {
         const { f } = await fs();
-        const snap = await f.getDocs(f.query(await col('fotos'), f.where('viaje', '==', viaje)));
+        // Siempre del servidor: sin red, la caché podría dar una lista vacía y parecer que no hay fotos.
+        const snap = await within(20000, f.getDocsFromServer(f.query(await col('fotos'), f.where('viaje', '==', viaje))));
         return snap.docs.map((d) => ({ uid: d.id, ...d.data() }))
           .sort((a, b) => a.creado - b.creado)
           .map((x) => ({ uid: x.uid, viaje: x.viaje, pie: x.pie || '', creado: x.creado, src: x.datos }));
       },
       async anadirFoto(viaje, file, creado) {
         const { f } = await fs();
-        await f.setDoc(await ref('fotos', uid()), { viaje, pie: '', creado, datos: await fitForCloud(file) });
+        const datos = await fitForCloud(file);
+        await within(45000, f.setDoc(await ref('fotos', uid()), { viaje, pie: '', creado, datos }));
       },
-      async guardarPie(x, pie) { const { f } = await fs(); await f.updateDoc(await ref('fotos', x.uid), { pie }); },
-      async borrarFoto(id) { const { f } = await fs(); await f.deleteDoc(await ref('fotos', id)); },
-      async nota(viaje) { const { f } = await fs(); const d = await f.getDoc(await ref('notas', viaje)); return d.exists() ? d.data().texto || '' : ''; },
-      async guardarNota(viaje, texto) { const { f } = await fs(); await f.setDoc(await ref('notas', viaje), { texto }); },
+      async guardarPie(x, pie) { const { f } = await fs(); await within(20000, f.updateDoc(await ref('fotos', x.uid), { pie })); },
+      async borrarFoto(id) { const { f } = await fs(); await within(20000, f.deleteDoc(await ref('fotos', id))); },
+      async nota(viaje) { const { f } = await fs(); const d = await within(20000, f.getDocFromServer(await ref('notas', viaje))); return d.exists() ? d.data().texto || '' : ''; },
+      async guardarNota(viaje, texto) { const { f } = await fs(); await within(20000, f.setDoc(await ref('notas', viaje), { texto })); },
       async todasNotas() {
         const { f } = await fs();
-        return (await f.getDocs(await col('notas'))).docs.filter((d) => d.id !== '_llave').map((d) => ({ viaje: d.id, texto: d.data().texto || '' }));
+        return (await within(60000, f.getDocsFromServer(await col('notas')))).docs.filter((d) => d.id !== '_llave').map((d) => ({ viaje: d.id, texto: d.data().texto || '' }));
       },
       async exportarFotos() {
         const { f } = await fs();
-        return (await f.getDocs(await col('fotos'))).docs.map((d) => { const x = d.data(); return { uid: d.id, viaje: x.viaje, pie: x.pie, creado: x.creado, datos: x.datos }; });
+        return (await within(60000, f.getDocsFromServer(await col('fotos')))).docs.map((d) => { const x = d.data(); return { uid: d.id, viaje: x.viaje, pie: x.pie, creado: x.creado, datos: x.datos }; });
       },
       async importarFoto(x) {
         const { f } = await fs();
         const r = await ref('fotos', x.uid);
-        if ((await f.getDoc(r)).exists()) return false;
-        await f.setDoc(r, { viaje: x.viaje, pie: x.pie || '', creado: x.creado || Date.now(), datos: await fitForCloud(await dataUrlToBlob(x.datos)) });
+        if ((await within(20000, f.getDocFromServer(r))).exists()) return false;
+        await within(45000, f.setDoc(r, { viaje: x.viaje, pie: x.pie || '', creado: x.creado || Date.now(), datos: await fitForCloud(await dataUrlToBlob(x.datos)) }));
         return true;
       },
     };
@@ -595,13 +618,14 @@
         <p class="env-title">La llave de la carta</p>
         <p class="env-text">Es la misma contraseña que abría el candado del viaje a Madrid. Solo se pide una vez en cada dispositivo.</p>
         <form class="llave-form">
-          <input type="password" autocomplete="current-password" aria-label="Llave" placeholder="Llave" required>
+          <input type="text" name="username" autocomplete="username" value="estanteria" hidden>
+          <input type="password" name="password" autocomplete="current-password" aria-label="Llave" placeholder="Llave" required>
           <button type="submit" class="add-photos">Abrir</button>
         </form>
         <p class="env-count llave-error" role="alert" hidden></p>
       </div>`;
     const form = $('.llave-form', letterArea);
-    const input = $('input', form);
+    const input = $('input[type="password"]', form);
     const error = $('.llave-error', letterArea);
     requestAnimationFrame(() => input.focus({ preventScroll: true }));
     form.addEventListener('submit', async (e) => {
@@ -648,7 +672,13 @@
       savedT = setTimeout(() => saved.classList.remove('on'), 1600);
     };
 
-    try { notes.value = await DB.nota(v.id); } catch (err) { console.error(err); }
+    // La nota y las fotos se piden a la vez; si la nota no llega, se puede seguir escribiendo.
+    // Hasta que llega no se puede escribir: así nunca se pisa la nota guardada con una vacía.
+    notes.disabled = true;
+    const placeholder = notes.placeholder;
+    notes.placeholder = 'Cargando la nota…';
+    DB.nota(v.id).then((t) => { notes.value = t; notes.disabled = false; notes.placeholder = placeholder; })
+      .catch((err) => { console.error(err); notes.placeholder = 'No se ha podido cargar la nota. Cierra y vuelve a abrir el libro para reintentarlo.'; });
     let noteT;
     notes.addEventListener('input', () => {
       clearTimeout(noteT);
@@ -656,6 +686,22 @@
     });
 
     await drawPhotos(v, art, flash);
+
+    // Si el otro ha subido algo mientras esta pestaña estaba en segundo plano, se ve al volver.
+    // No se redibuja si se está escribiendo un pie, para no perder lo tecleado.
+    if (DB.nube) {
+      const onVisible = async () => {
+        if (document.visibilityState !== 'visible') return;
+        if (!art.isConnected) { document.removeEventListener('visibilitychange', onVisible); return; }
+        if (art.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;
+        await drawPhotos(v, art, flash);
+        try {
+          const t = await DB.nota(v.id);
+          if (document.activeElement !== notes) { notes.value = t; notes.disabled = false; notes.placeholder = placeholder; }
+        } catch { /* sin red: se queda como estaba */ }
+      };
+      document.addEventListener('visibilitychange', onVisible);
+    }
 
     $('.add-photos input', art).addEventListener('change', async (e) => {
       const files = [...e.target.files];
@@ -669,6 +715,7 @@
       box.after(note);
       let ok = 0;
       for (const [i, file] of files.entries()) {
+        if (files.length > 1) note.textContent = `Guardando ${i + 1} de ${files.length}…`;
         try {
           await DB.anadirFoto(v.id, file, Date.now() + i);
           ok++;
@@ -676,7 +723,7 @@
       }
       note.remove();
       await drawPhotos(v, art, flash);
-      flash(ok === files.length ? (ok === 1 ? 'Foto guardada' : `${ok} fotos guardadas`) : `Se guardaron ${ok} de ${files.length}`);
+      flash(ok === files.length ? (ok === 1 ? 'Foto guardada' : `${ok} fotos guardadas`) : `Se guardaron ${ok} de ${files.length}. Revisa la conexión y prueba otra vez.`);
     });
 
     $('[data-act="export"]', art).addEventListener('click', async () => {
@@ -723,9 +770,14 @@
   async function drawPhotos(v, art, flash) {
     const box = $('.photos', art);
     let stored = [];
+    if (!box.children.length) box.innerHTML = '<p class="busy">Cargando fotos…</p>';
     try { stored = await DB.fotos(v.id); } catch (err) {
       console.error(err);
-      flash('No se han podido cargar las fotos');
+      // No se dice "aún no hay fotos": podría parecer que se han perdido.
+      $('.empty', art)?.remove();
+      box.innerHTML = '<p class="empty">No se han podido cargar las fotos. <button class="ghost" type="button">Reintentar</button></p>';
+      $('button', box).addEventListener('click', () => { box.innerHTML = ''; drawPhotos(v, art, flash); });
+      return;
     }
     const fixed = (v.fotos || []).map((f, i) => ({ fixed: true, uid: `fija-${i}`, src: f.src, pie: f.pie || '' }));
     const all = [...fixed, ...stored];
@@ -744,7 +796,7 @@
       fig.style.setProperty('--r', `${((r() - 0.5) * 5).toFixed(2)}deg`);
       fig.style.setProperty('--tape', `${((r() - 0.5) * 10).toFixed(1)}deg`);
       fig.innerHTML = `
-        <button class="ph" type="button" aria-label="Ampliar la foto" style="background-image:url('${src}')"></button>
+        <button class="ph" type="button" aria-label="Ampliar la foto"><img src="${src}" alt="" loading="lazy" decoding="async"></button>
         ${f.fixed ? `<p class="fixed-cap">${esc(f.pie)}</p>`
           : `<textarea rows="1" aria-label="Pie de foto" placeholder="Pie de foto…" maxlength="160">${esc(f.pie)}</textarea>
              <button class="del" type="button" aria-label="Quitar la foto">✕</button>`}`;
