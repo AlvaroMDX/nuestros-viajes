@@ -663,6 +663,9 @@
       </article>`;
     const art = $('.letter', letterArea);
     const notes = $('.notes', art);
+    // la nota crece con el texto: nada de scroll propio, las fotos empiezan donde acaba
+    const growNotes = () => { notes.style.height = 'auto'; notes.style.height = `${notes.scrollHeight}px`; };
+    new ResizeObserver(() => { if (notes.offsetWidth) growNotes(); }).observe(art);
     const saved = $('.saved', art);
     let savedT;
     const flash = (msg = 'Guardado') => {
@@ -677,10 +680,11 @@
     notes.disabled = true;
     const placeholder = notes.placeholder;
     notes.placeholder = 'Cargando la nota…';
-    DB.nota(v.id).then((t) => { notes.value = t; notes.disabled = false; notes.placeholder = placeholder; })
+    DB.nota(v.id).then((t) => { notes.value = t; growNotes(); notes.disabled = false; notes.placeholder = placeholder; })
       .catch((err) => { console.error(err); notes.placeholder = 'No se ha podido cargar la nota. Cierra y vuelve a abrir el libro para reintentarlo.'; });
     let noteT;
     notes.addEventListener('input', () => {
+      growNotes();
       clearTimeout(noteT);
       noteT = setTimeout(() => DB.guardarNota(v.id, notes.value).then(() => flash()).catch(() => flash('No se pudo guardar')), 500);
     });
@@ -697,7 +701,7 @@
         await drawPhotos(v, art, flash);
         try {
           const t = await DB.nota(v.id);
-          if (document.activeElement !== notes) { notes.value = t; notes.disabled = false; notes.placeholder = placeholder; }
+          if (document.activeElement !== notes) { notes.value = t; growNotes(); notes.disabled = false; notes.placeholder = placeholder; }
         } catch { /* sin red: se queda como estaba */ }
       };
       document.addEventListener('visibilitychange', onVisible);
@@ -758,6 +762,7 @@
           if (nt.texto && !(await DB.nota(nt.viaje))) await DB.guardarNota(nt.viaje, nt.texto);
         }
         notes.value = await DB.nota(v.id);
+        growNotes();
         await drawPhotos(v, art, flash);
         flash(n === 1 ? 'Recuperada 1 foto' : `Recuperadas ${n} fotos`);
       } catch (err) {

@@ -628,7 +628,7 @@ button { font: inherit; color: inherit; }
 .letter-date { margin: 0 0 4px; text-align: right; font-family: var(--hand); font-size: 22px; color: var(--muted); }
 .letter-to { margin: 0 0 6px 30px; font-family: var(--hand); font-size: 30px; font-weight: 700; color: var(--text); }
 .notes {
-  display: block; width: 100%; min-height: 128px; resize: vertical; margin: 0; padding: 2px 0 0 30px;
+  display: block; width: 100%; min-height: 128px; resize: none; overflow: hidden; margin: 0; padding: 2px 0 0 30px;
   border: 0; background: transparent; color: #24324d; outline: none;
   font: 500 24px/32px var(--hand);
 }
