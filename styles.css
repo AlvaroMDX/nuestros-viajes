@@ -651,6 +651,18 @@ button { font: inherit; color: inherit; }
   border: 0; background: transparent; color: #24324d; outline: none; text-align: center;
   font: 600 20px/1.1 var(--hand); min-height: 26px;
 }
+.polaroid textarea { cursor: text; border-radius: 3px; transition: background .2s; }
+.polaroid textarea:hover { background: rgba(110, 31, 37, .06); }
+.polaroid.editing textarea { background: rgba(255, 250, 235, .9); box-shadow: inset 0 -2px 0 rgba(110, 31, 37, .35); }
+.edit {
+  display: block; margin: 4px 0 0 auto; padding: 2px 8px; border: 0; border-radius: 10px;
+  background: transparent; color: rgba(43, 29, 18, .55); font: 700 12px/1.4 var(--serif, inherit); cursor: pointer;
+  opacity: 0; transition: opacity .2s, background .2s;
+}
+.polaroid:hover .edit, .polaroid:focus-within .edit { opacity: 1; }
+.edit:hover, .edit:focus-visible { background: rgba(110, 31, 37, .1); color: #6e1f25; }
+.polaroid.editing .edit { opacity: 1; color: #6e1f25; }
+@media (hover: none) { .edit { opacity: .8; } }
 .polaroid textarea::placeholder { color: rgba(43, 29, 18, .35); }
 .polaroid textarea:focus-visible { outline: 2px dashed rgba(110, 31, 37, .45); border-radius: 3px; }
 .del {

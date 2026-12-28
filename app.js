@@ -798,7 +798,8 @@
       fig.innerHTML = `
         <button class="ph" type="button" aria-label="Ampliar la foto"><img src="${src}" alt="" loading="lazy" decoding="async"></button>
         ${f.fixed ? `<p class="fixed-cap">${esc(f.pie)}</p>`
-          : `<textarea rows="1" aria-label="Pie de foto" placeholder="Pie de foto…" maxlength="160">${esc(f.pie)}</textarea>
+          : `<textarea rows="1" aria-label="Pie de foto" placeholder="Escribe un pie de foto…" maxlength="160">${esc(f.pie)}</textarea>
+             <button class="edit" type="button" aria-label="Editar el pie de foto">✎ Editar</button>
              <button class="del" type="button" aria-label="Quitar la foto">✕</button>`}`;
       $('.ph', fig).addEventListener('click', () => openLightbox(src, f.fixed ? f.pie : $('textarea', fig).value));
       if (!f.fixed) {
@@ -812,6 +813,17 @@
           clearTimeout(t);
           t = setTimeout(() => { f.pie = ta.value; DB.guardarPie(f, f.pie).then(() => flash()).catch(() => flash('No se pudo guardar')); }, 500);
         });
+        // el pie siempre se puede tocar, pero el botón deja claro que es editable
+        const edit = $('.edit', fig);
+        edit.addEventListener('pointerdown', (e) => e.preventDefault()); // que el clic no le quite el foco al pie
+        edit.addEventListener('click', () => {
+          if (document.activeElement === ta) { ta.blur(); return; }
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        });
+        ta.addEventListener('focus', () => { edit.textContent = '✓ Listo'; edit.setAttribute('aria-label', 'Terminar de editar'); fig.classList.add('editing'); });
+        ta.addEventListener('blur', () => { edit.textContent = '✎ Editar'; edit.setAttribute('aria-label', 'Editar el pie de foto'); fig.classList.remove('editing'); });
+        ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ta.blur(); } });
         const del = $('.del', fig);
         let armed = false;
         del.addEventListener('click', async () => {
