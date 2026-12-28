@@ -380,9 +380,46 @@
     if (current && !busy) $('#closeBook').click();
   });
 
-  // ---------- Fotos guardadas en el navegador (IndexedDB) ----------
-  const DB = (() => {
+  // ---------- Dónde se guardan las fotos y las notas ----------
+  // Con FIREBASE_CONFIG relleno van a Firestore y las veis los dos desde cualquier sitio.
+  // Sin él se quedan en este navegador (IndexedDB). Las dos versiones tienen la misma forma:
+  // cada foto es { uid, viaje, pie, creado, src }.
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+  const blobToDataUrl = (b) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
+
+  async function decode(file) {
+    try { return await createImageBitmap(file); } catch {
+      return new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = rej;
+        img.src = URL.createObjectURL(file);
+      });
+    }
+  }
+  // Las fotos del móvil pesan mucho: se guardan reducidas, de sobra para verlas a pantalla completa.
+  async function shrink(file, max = 1800, quality = 0.86) {
+    const src = await decode(file);
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+    const k = Math.min(1, max / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return (await new Promise((r) => c.toBlob(r, 'image/jpeg', quality))) || file;
+  }
+  // Un documento de Firestore admite como mucho 1 MiB: se baja la calidad hasta que quepa.
+  async function fitForCloud(file) {
+    for (const [max, q] of [[1600, 0.82], [1400, 0.78], [1200, 0.74], [1000, 0.7], [800, 0.66]]) {
+      const datos = await blobToDataUrl(await shrink(file, max, q));
+      if (datos.length < 980000) return datos;
+    }
+    throw new Error('La foto no cabe ni reducida');
+  }
+  const dataUrlToBlob = async (d) => (await fetch(d)).blob();
+
+  function localStore() {
     let opening;
+    let urls = [];
     const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     function open() {
       opening ||= new Promise((res, rej) => {
@@ -399,44 +436,113 @@
     }
     async function store(name, mode) { return (await open()).transaction(name, mode).objectStore(name); }
     return {
-      async fotos(viaje) { const list = await req((await store('fotos', 'readonly')).index('viaje').getAll(viaje)); return list.sort((a, b) => a.creado - b.creado); },
-      async todasFotos() { return req((await store('fotos', 'readonly')).getAll()); },
-      async foto(uid) { return req((await store('fotos', 'readonly')).get(uid)); },
-      async guardarFoto(f) { return req((await store('fotos', 'readwrite')).put(f)); },
-      async borrarFoto(uid) { return req((await store('fotos', 'readwrite')).delete(uid)); },
+      nube: false,
+      necesitaLlave: () => false,
+      async fotos(viaje) {
+        urls.forEach((u) => URL.revokeObjectURL(u));
+        urls = [];
+        const list = await req((await store('fotos', 'readonly')).index('viaje').getAll(viaje));
+        return list.sort((a, b) => a.creado - b.creado).map((f) => {
+          const src = URL.createObjectURL(f.blob);
+          urls.push(src);
+          return { uid: f.uid, viaje: f.viaje, pie: f.pie, creado: f.creado, src, blob: f.blob };
+        });
+      },
+      async anadirFoto(viaje, file, creado) {
+        const blob = await shrink(file);
+        await req((await store('fotos', 'readwrite')).put({ uid: uid(), viaje, blob, pie: '', creado }));
+      },
+      async guardarPie(f, pie) { await req((await store('fotos', 'readwrite')).put({ uid: f.uid, viaje: f.viaje, blob: f.blob, pie, creado: f.creado })); },
+      async borrarFoto(id) { await req((await store('fotos', 'readwrite')).delete(id)); },
       async nota(viaje) { return (await req((await store('notas', 'readonly')).get(viaje)))?.texto || ''; },
+      async guardarNota(viaje, texto) { await req((await store('notas', 'readwrite')).put({ viaje, texto })); },
       async todasNotas() { return req((await store('notas', 'readonly')).getAll()); },
-      async guardarNota(viaje, texto) { return req((await store('notas', 'readwrite')).put({ viaje, texto })); },
+      async exportarFotos() {
+        const all = await req((await store('fotos', 'readonly')).getAll());
+        return Promise.all(all.map(async (f) => ({ uid: f.uid, viaje: f.viaje, pie: f.pie, creado: f.creado, datos: await blobToDataUrl(f.blob) })));
+      },
+      async importarFoto(f) {
+        if (await req((await store('fotos', 'readonly')).get(f.uid))) return false;
+        await req((await store('fotos', 'readwrite')).put({ uid: f.uid, viaje: f.viaje, blob: await dataUrlToBlob(f.datos), pie: f.pie || '', creado: f.creado || Date.now() }));
+        return true;
+      },
     };
-  })();
-
-  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
-
-  // Las fotos del móvil pesan mucho: se guardan reducidas, de sobra para verlas a pantalla completa.
-  async function shrink(file) {
-    const MAX = 1800;
-    let src;
-    try { src = await createImageBitmap(file); } catch {
-      src = await new Promise((res, rej) => {
-        const img = new Image();
-        img.onload = () => res(img);
-        img.onerror = rej;
-        img.src = URL.createObjectURL(file);
-      });
-    }
-    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-    const k = Math.min(1, MAX / Math.max(w, h));
-    const c = document.createElement('canvas');
-    c.width = Math.round(w * k); c.height = Math.round(h * k);
-    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-    return (await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86))) || file;
   }
 
-  const blobToDataUrl = (b) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
+  // La llave forma parte de la ruta de los documentos y las reglas de Firestore solo dejan
+  // leer o escribir bajo la ruta correcta: sin ella no se ve nada, aunque la configuración
+  // del proyecto sea pública en el código.
+  const LLAVE_KEY = 'npv-llave-estanteria';
+  const readLlave = () => { try { return localStorage.getItem(LLAVE_KEY) || ''; } catch { return ''; } };
+
+  function cloudStore(config) {
+    const V = '12.6.0';
+    let ready;
+    let llave = readLlave();
+    function fs() {
+      ready ||= Promise.all([
+        import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+        import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
+      ]).then(([app, f]) => ({ f, db: f.getFirestore(app.initializeApp(config)) }));
+      return ready;
+    }
+    const col = async (name) => { const { f, db } = await fs(); return f.collection(db, 'estanteria', llave, name); };
+    const ref = async (name, id) => { const { f, db } = await fs(); return f.doc(db, 'estanteria', llave, name, id); };
+    return {
+      nube: true,
+      necesitaLlave: () => !llave,
+      async probarLlave(intento) {
+        const { f, db } = await fs();
+        try {
+          // Firestore reintenta en silencio si no hay red: mejor avisar que esperar sin más.
+          await Promise.race([
+            f.getDoc(f.doc(db, 'estanteria', intento, 'notas', '_llave')),
+            wait(12000).then(() => { throw new Error('Sin respuesta de Firestore'); }),
+          ]);
+        } catch (err) {
+          if (err.code === 'permission-denied') return false;
+          throw err;
+        }
+        llave = intento;
+        try { localStorage.setItem(LLAVE_KEY, intento); } catch { /* se volverá a pedir */ }
+        return true;
+      },
+      async fotos(viaje) {
+        const { f } = await fs();
+        const snap = await f.getDocs(f.query(await col('fotos'), f.where('viaje', '==', viaje)));
+        return snap.docs.map((d) => ({ uid: d.id, ...d.data() }))
+          .sort((a, b) => a.creado - b.creado)
+          .map((x) => ({ uid: x.uid, viaje: x.viaje, pie: x.pie || '', creado: x.creado, src: x.datos }));
+      },
+      async anadirFoto(viaje, file, creado) {
+        const { f } = await fs();
+        await f.setDoc(await ref('fotos', uid()), { viaje, pie: '', creado, datos: await fitForCloud(file) });
+      },
+      async guardarPie(x, pie) { const { f } = await fs(); await f.updateDoc(await ref('fotos', x.uid), { pie }); },
+      async borrarFoto(id) { const { f } = await fs(); await f.deleteDoc(await ref('fotos', id)); },
+      async nota(viaje) { const { f } = await fs(); const d = await f.getDoc(await ref('notas', viaje)); return d.exists() ? d.data().texto || '' : ''; },
+      async guardarNota(viaje, texto) { const { f } = await fs(); await f.setDoc(await ref('notas', viaje), { texto }); },
+      async todasNotas() {
+        const { f } = await fs();
+        return (await f.getDocs(await col('notas'))).docs.filter((d) => d.id !== '_llave').map((d) => ({ viaje: d.id, texto: d.data().texto || '' }));
+      },
+      async exportarFotos() {
+        const { f } = await fs();
+        return (await f.getDocs(await col('fotos'))).docs.map((d) => { const x = d.data(); return { uid: d.id, viaje: x.viaje, pie: x.pie, creado: x.creado, datos: x.datos }; });
+      },
+      async importarFoto(x) {
+        const { f } = await fs();
+        const r = await ref('fotos', x.uid);
+        if ((await f.getDoc(r)).exists()) return false;
+        await f.setDoc(r, { viaje: x.viaje, pie: x.pie || '', creado: x.creado || Date.now(), datos: await fitForCloud(await dataUrlToBlob(x.datos)) });
+        return true;
+      },
+    };
+  }
+
+  const DB = typeof FIREBASE_CONFIG !== 'undefined' && FIREBASE_CONFIG ? cloudStore(FIREBASE_CONFIG) : localStore();
 
   // ---------- La carta ----------
-  let urls = [];
-  const freeUrls = () => { urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; };
   const openedKey = (v) => `npv-carta-abierta:${v.id}`;
   const wasOpened = (v) => { try { return localStorage.getItem(openedKey(v)) === '1'; } catch { return false; } };
   const markOpened = (v) => { try { localStorage.setItem(openedKey(v), '1'); } catch { /* sin almacenamiento: se vuelve a ver el sobre */ } };
@@ -451,7 +557,6 @@
   }
 
   function renderLetter(v) {
-    freeUrls();
     if (isLocked(v)) {
       const d = daysLeft(v);
       letterArea.innerHTML = `
@@ -483,7 +588,41 @@
     renderLetterContent(v);
   }
 
+  // Con las fotos en la nube, la primera vez en cada dispositivo se pide la llave.
+  function askLlave(v) {
+    letterArea.innerHTML = `
+      <div class="envelope-wrap">
+        <p class="env-title">La llave de la carta</p>
+        <p class="env-text">Es la misma contraseña que abría el candado del viaje a Madrid. Solo se pide una vez en cada dispositivo.</p>
+        <form class="llave-form">
+          <input type="password" autocomplete="current-password" aria-label="Llave" placeholder="Llave" required>
+          <button type="submit" class="add-photos">Abrir</button>
+        </form>
+        <p class="env-count llave-error" role="alert" hidden></p>
+      </div>`;
+    const form = $('.llave-form', letterArea);
+    const input = $('input', form);
+    const error = $('.llave-error', letterArea);
+    requestAnimationFrame(() => input.focus({ preventScroll: true }));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      error.hidden = true;
+      form.querySelector('button').disabled = true;
+      let ok = false;
+      try { ok = await DB.probarLlave(input.value.trim()); } catch (err) {
+        console.error(err);
+        error.textContent = 'No se ha podido conectar. Prueba otra vez.';
+        error.hidden = false;
+      }
+      form.querySelector('button').disabled = false;
+      if (ok) { if (current === v) renderLetterContent(v); return; }
+      if (error.hidden) { error.textContent = 'Esa no es la llave.'; error.hidden = false; }
+      input.select();
+    });
+  }
+
   async function renderLetterContent(v) {
+    if (DB.necesitaLlave()) { askLlave(v); return; }
     letterArea.innerHTML = `
       <article class="letter">
         <span class="saved" aria-live="polite"></span>
@@ -495,7 +634,7 @@
           <label class="add-photos"><span aria-hidden="true">＋</span> Añadir fotos<input type="file" accept="image/*" multiple></label>
           <button class="ghost" type="button" data-act="export">Guardar copia</button>
           <label class="ghost">Recuperar copia<input type="file" accept="application/json,.json" data-act="import"></label>
-          <p class="store-note">Las fotos y las notas se guardan en este navegador. Haz una copia de vez en cuando para no perderlas.</p>
+          <p class="store-note">${DB.nube ? 'Las fotos y las notas se guardan en la nube: las vemos los dos desde cualquier móvil u ordenador.' : 'Las fotos y las notas se guardan en este navegador. Haz una copia de vez en cuando para no perderlas.'}</p>
         </div>
       </article>`;
     const art = $('.letter', letterArea);
@@ -509,7 +648,7 @@
       savedT = setTimeout(() => saved.classList.remove('on'), 1600);
     };
 
-    try { notes.value = await DB.nota(v.id); } catch { /* sin IndexedDB */ }
+    try { notes.value = await DB.nota(v.id); } catch (err) { console.error(err); }
     let noteT;
     notes.addEventListener('input', () => {
       clearTimeout(noteT);
@@ -522,7 +661,7 @@
       const files = [...e.target.files];
       e.target.value = '';
       if (!files.length) return;
-      navigator.storage?.persist?.().catch(() => {});
+      if (!DB.nube) navigator.storage?.persist?.().catch(() => {});
       const box = $('.photos', art);
       const note = document.createElement('p');
       note.className = 'busy';
@@ -531,8 +670,7 @@
       let ok = 0;
       for (const [i, file] of files.entries()) {
         try {
-          const blob = await shrink(file);
-          await DB.guardarFoto({ uid: uid(), viaje: v.id, blob, pie: '', creado: Date.now() + i });
+          await DB.anadirFoto(v.id, file, Date.now() + i);
           ok++;
         } catch (err) { console.error(err); }
       }
@@ -543,11 +681,10 @@
 
     $('[data-act="export"]', art).addEventListener('click', async () => {
       flash('Preparando la copia…');
-      const fotos = await DB.todasFotos();
       const data = {
         app: 'nuestros-viajes', version: 1, creada: new Date().toISOString(),
         notas: await DB.todasNotas(),
-        fotos: await Promise.all(fotos.map(async (f) => ({ uid: f.uid, viaje: f.viaje, pie: f.pie, creado: f.creado, datos: await blobToDataUrl(f.blob) }))),
+        fotos: await DB.exportarFotos(),
       };
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
@@ -568,10 +705,7 @@
         if (data.app !== 'nuestros-viajes') throw new Error('No es una copia de la estantería');
         let n = 0;
         for (const f of data.fotos || []) {
-          if (await DB.foto(f.uid)) continue;
-          const blob = await (await fetch(f.datos)).blob();
-          await DB.guardarFoto({ uid: f.uid, viaje: f.viaje, blob, pie: f.pie || '', creado: f.creado || Date.now() });
-          n++;
+          if (await DB.importarFoto(f)) n++;
         }
         for (const nt of data.notas || []) {
           if (nt.texto && !(await DB.nota(nt.viaje))) await DB.guardarNota(nt.viaje, nt.texto);
@@ -587,10 +721,12 @@
   }
 
   async function drawPhotos(v, art, flash) {
-    freeUrls();
     const box = $('.photos', art);
     let stored = [];
-    try { stored = await DB.fotos(v.id); } catch { /* sin IndexedDB */ }
+    try { stored = await DB.fotos(v.id); } catch (err) {
+      console.error(err);
+      flash('No se han podido cargar las fotos');
+    }
     const fixed = (v.fotos || []).map((f, i) => ({ fixed: true, uid: `fija-${i}`, src: f.src, pie: f.pie || '' }));
     const all = [...fixed, ...stored];
     $('.empty', art)?.remove();
@@ -602,8 +738,7 @@
     box.innerHTML = '';
     for (const f of all) {
       const r = rng(hash(f.uid));
-      const src = f.fixed ? f.src : URL.createObjectURL(f.blob);
-      if (!f.fixed) urls.push(src);
+      const { src } = f;
       const fig = document.createElement('figure');
       fig.className = 'polaroid';
       fig.style.setProperty('--r', `${((r() - 0.5) * 5).toFixed(2)}deg`);
@@ -622,7 +757,7 @@
         ta.addEventListener('input', () => {
           grow();
           clearTimeout(t);
-          t = setTimeout(() => { f.pie = ta.value; DB.guardarFoto({ uid: f.uid, viaje: f.viaje, blob: f.blob, pie: f.pie, creado: f.creado }).then(() => flash()); }, 500);
+          t = setTimeout(() => { f.pie = ta.value; DB.guardarPie(f, f.pie).then(() => flash()).catch(() => flash('No se pudo guardar')); }, 500);
         });
         const del = $('.del', fig);
         let armed = false;

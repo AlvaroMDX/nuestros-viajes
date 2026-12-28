@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo quien conoce la llave puede leer o escribir: la llave forma parte de la ruta.
+    match /estanteria/{llave}/{document=**} {
+      allow read, write: if llave == 'LLAVE_AQUI';
+    }
+  }
+}
