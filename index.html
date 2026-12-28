@@ -6,7 +6,14 @@
 <title>Nuestros viajes</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#120d09">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='10' width='14' height='46' rx='2' fill='%236e1f25' stroke='%23140c07' stroke-width='3'/%3E%3Crect x='24' y='4' width='12' height='52' rx='2' fill='%2323412f' stroke='%23140c07' stroke-width='3'/%3E%3Crect x='38' y='14' width='16' height='42' rx='2' fill='%23a77b26' stroke='%23140c07' stroke-width='3' transform='rotate(8 46 56)'/%3E%3C/svg%3E">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nuestros viajes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..800,50..100;1,9..144,400..700,50..100&display=swap" rel="stylesheet">
@@ -275,5 +282,9 @@
 <script src="viajes.js"></script>
 <script src="firebase-config.js"></script>
 <script src="app.js"></script>
+<script>
+  // instalable como app y disponible sin conexión
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
 </body>
 </html>

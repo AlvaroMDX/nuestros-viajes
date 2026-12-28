@@ -498,7 +498,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- Lector ---------- */
-.reader { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; align-items: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.reader { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; align-items: center; padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
 .reader-bg {
   position: absolute; inset: 0; z-index: -1;
   background:
@@ -545,7 +545,7 @@ button { font: inherit; color: inherit; }
 .page-tabs { display: none; }
 
 @media (max-width: 820px) {
-  .reader { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .reader { padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); }
   .close-book { margin: 0 0 8px; font-size: 14px; padding: 7px 12px; }
   .spread { grid-template-columns: minmax(0, 1fr); padding: 8px; border-radius: 10px; }
   .gutter { display: none; }
