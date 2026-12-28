@@ -579,11 +579,12 @@ button { font: inherit; color: inherit; }
   transition: transform .7s cubic-bezier(.3, 1.2, .5, 1) .45s;
 }
 .env-front {
-  inset: 0; border: var(--lw) solid var(--ink); border-radius: 6px;
+  /* sin borde arriba: el filo de la boca del sobre es el de la trasera, que queda detrás de la carta */
+  inset: 0; border: var(--lw) solid var(--ink); border-top-color: transparent; border-radius: 6px;
   background:
     linear-gradient(to top right, #d9bf8a 49.5%, transparent 50%) left bottom / 51% 100% no-repeat,
     linear-gradient(to top left, #d4b883 49.5%, transparent 50%) right bottom / 51% 100% no-repeat,
-    linear-gradient(to top, #e1c995 0 54%, transparent 54%);
+    linear-gradient(to top, #e1c995 0 54%, transparent 54%) no-repeat;
   clip-path: inset(0 round 6px);
 }
 .env-flap {
@@ -608,7 +609,7 @@ button { font: inherit; color: inherit; }
 .envelope:not(:disabled):hover .seal { transform: scale(1.06) rotate(-4deg); }
 .envelope.opening .env-flap { transform: rotateX(180deg); z-index: -1; }
 .envelope.opening .seal { opacity: 0; transform: scale(.6); }
-.envelope.opening .env-letter { transform: translateY(-62%); }
+.envelope.opening .env-letter { transform: translateY(-50%); } /* el pie de la carta sigue dentro del bolsillo */
 .envelope.locked { filter: grayscale(.55) brightness(.82); }
 .envelope.locked .seal { background: radial-gradient(circle at 38% 35%, var(--brass-hi), var(--brass) 55%, var(--brass-dk)); color: var(--ink); }
 .env-title { margin: 0; font-size: 22px; font-weight: 700; font-style: italic; color: var(--text); }
