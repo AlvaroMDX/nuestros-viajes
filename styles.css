@@ -302,6 +302,12 @@ button { font: inherit; color: inherit; }
 }
 .tag::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--ink); }
 .book:hover .tag, .book:focus-within .tag { opacity: 1; transform: translate(-50%, -8px); }
+/* los primeros libros de cada balda: la etiqueta sale hacia dentro, sin meterse bajo el poste */
+.book:nth-child(-n+2) .tag { left: 0; transform: translate(0, 6px); }
+.book:nth-child(-n+2) .tag::after { left: calc(var(--w) / 2); }
+.book:nth-child(-n+2):hover .tag, .book:nth-child(-n+2):focus-within .tag { transform: translate(0, -8px); }
+/* mientras se ve una etiqueta, los libros quedan por delante de postes y tablas */
+.books:hover, .books:focus-within { z-index: 4; }
 
 .bookend {
   flex: none; width: 26px; height: 130px; margin-left: 2px; position: relative;
