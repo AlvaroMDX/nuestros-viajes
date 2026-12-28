@@ -804,7 +804,8 @@
       if (!f.fixed) {
         const ta = $('textarea', fig);
         const grow = () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; };
-        requestAnimationFrame(grow);
+        // la altura se mide cuando el pie ya está en pantalla y tiene su ancho real
+        new ResizeObserver(() => { if (ta.offsetWidth) grow(); }).observe(ta);
         let t;
         ta.addEventListener('input', () => {
           grow();
